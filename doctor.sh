@@ -11,7 +11,7 @@ warn() { echo "  ⚠ $1"; WARN=$((WARN+1)); }
 
 echo "== 系统工具 =="
 for c in node npm npx ffmpeg ffprobe pgrep rsync; do
-  command -v "$c" >/dev/null 2>&1 && ok "$c" || bad "$c 未安装（macOS: brew install ffmpeg node）"
+  command -v "$c" >/dev/null 2>&1 && ok "$c" || bad "$c 未安装（有 brew 时 Agent 会自动装；手动: brew install ffmpeg node）"
 done
 if command -v codex >/dev/null 2>&1; then ok "codex CLI（主推）"
 elif command -v claude >/dev/null 2>&1; then ok "claude CLI"

@@ -19,6 +19,22 @@ fi
 
 TARGET="${1:-$PWD/remotion-koubo-studio}"
 
+# 0/3 基础运行时：缺 node/ffmpeg 时，有包管理器就地自动装（这一步不需要管理员权限）
+missing=()
+command -v node   >/dev/null 2>&1 || missing+=(node)
+command -v ffmpeg >/dev/null 2>&1 || missing+=(ffmpeg)
+if [ "${#missing[@]}" -gt 0 ]; then
+  if command -v brew >/dev/null 2>&1; then
+    echo "== 0/3 缺 ${missing[*]}，用 Homebrew 自动安装（约几分钟）=="
+    brew install "${missing[@]}"
+  else
+    echo "❌ 缺 ${missing[*]}，且未检测到包管理器。先装一个再重跑本命令："
+    echo '   macOS 装 Homebrew（需输一次密码）: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
+    echo "   Ubuntu: sudo apt install -y nodejs ffmpeg ｜ Windows: winget install OpenJS.NodeJS Gyan.FFmpeg"
+    exit 1
+  fi
+fi
+
 if [ -f "$TARGET/package.json" ]; then
   echo "== 检测到现有项目：$TARGET，跳过建工程 =="
 else

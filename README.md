@@ -6,7 +6,7 @@
 
 [快速开始](#快速开始) · [安装](#安装) · [能力一览](#能力一览) · [它怎样工作](#它怎样工作) · [更新日志](https://github.com/jincheng2026/jc-remotion-skills/releases)
 
-本次更新（v1.0.0）：新增 Studio 实时预览默认工作流（开工即起预览、迭代走热更新、调参面板规范）；错题集补充依赖被云盘驱逐致进程挂死的诊断与修法。
+本次更新（v1.1.0）：环境零配置：缺 node/ffmpeg 时自动检测并用系统包管理器安装（无需管理员权限），仅无包管理器时需手动一步；快速开始新增一句话装机提示词。
 
 ## 它解决什么问题
 
@@ -23,7 +23,14 @@
 
 ## 快速开始
 
-安装完成后，在工程目录打开 Codex（或 Claude Code），直接说：
+最省事的用法：打开你的 Agent（Codex / Claude Code / 豆包 / WorkBuddy），把下面这句话整个丢进去，路径换成你自己的文件：
+
+```text
+安装并使用这个剪辑 skill：https://github.com/jincheng2026/jc-remotion-skills
+然后装配这条口播：~/Desktop/我的口播.mp4 ~/Desktop/我的口播.srt
+```
+
+Agent 会照本仓库的说明自己装 skill、检查并补齐环境（含 node/ffmpeg）、建好工程，然后开始剪。装过之后，以后每条片只需要说：
 
 ```text
 装配这条口播：~/Desktop/我的口播.mp4 ~/Desktop/我的口播.srt
@@ -65,8 +72,9 @@ claude plugin install remotion-koubo@jincheng-skills
 - 已有工程且底座齐全 → 直接开工，不打扰你
 - 有工程缺文件 → 自动补齐（只加不覆盖）
 - 没有工程 → 问你建在哪，然后一键建好（装依赖约 3-5 分钟）
+- 缺 `node` / `ffmpeg` → 检测到系统包管理器（macOS 的 Homebrew、Windows 的 winget 等）就直接自动装好，这一步不需要管理员权限
 
-唯一需要你自己装的是 `node` 和 `ffmpeg`（macOS：`brew install node ffmpeg`），因为它们需要管理员权限。
+唯一需要你动手的情况：电脑连包管理器都没有（比如 Mac 没装过 Homebrew）。这时 Agent 会给你一条命令，粘贴到终端、输一次密码，之后就再也不用管环境了。
 
 ### 手动安装 / 单独体检
 

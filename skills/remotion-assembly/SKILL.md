@@ -30,7 +30,7 @@ ls src/design/tokens.ts src/design/motion.ts src/koubo/scenes/shared.tsx \
 | **全绿** | 静默通过，**不要向用户汇报环境情况**，直接进入装配流程 |
 | **有工程、缺底座** | **自动补装，不必问**（setup.sh 检测到已是 Remotion 工程时只补 skill/脚本/底座，不覆盖你的代码）：<br>`bash <(curl -fsSL https://raw.githubusercontent.com/jincheng2026/jc-remotion-skills/master/setup.sh) .` |
 | **没有工程** | **问一句再装**（`npm install` 耗时 3-5 分钟、体积可观，属有分量操作，须用户确认目录）：<br>「需要先建一个 Remotion 工程（装依赖约 3-5 分钟），建在哪？默认 `./remotion-koubo-studio`」<br>得到答复后：`bash <(curl -fsSL https://raw.githubusercontent.com/jincheng2026/jc-remotion-skills/master/setup.sh) <目录>` |
-| **缺 node / ffmpeg** | 这两个装不了要用户自己来（需要管理员权限）。直接给命令：<br>macOS `brew install node ffmpeg`｜Ubuntu `sudo apt install -y nodejs ffmpeg`｜Windows `winget install OpenJS.NodeJS Gyan.FFmpeg`<br>装完让用户说一声，重跑本节 |
+| **缺 node / ffmpeg** | **能自动装就自动装，不要把命令甩给用户**（多数环境用系统包管理器装这两个不需要管理员权限）：<br>① macOS 有 brew（`command -v brew`）→ 告知一句「缺 X，我用 brew 装一下，约几分钟」后直接 `brew install <只装缺的>`，装完重跑本节<br>② Windows 有 winget → `winget install OpenJS.NodeJS Gyan.FFmpeg`<br>③ Linux 先试 `sudo -n true`：免密则 `sudo apt install -y nodejs ffmpeg`；要密码才把命令给用户跑<br>④ 都不行（如 Mac 没有 Homebrew）→ 给一条官方安装 Homebrew 的命令让用户粘贴到终端（需输一次密码），装完让用户说一声，重跑本节 |
 
 ### 纪律
 
