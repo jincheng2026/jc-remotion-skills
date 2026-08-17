@@ -52,12 +52,12 @@ design-system 铁律 4（真素材为主体，组件只做包装）的素材层�
 
 - 装配方案表定稿前，按脚本逐案例收集：**每个案例 1 张产品截图或 5s 录屏**；场景类案例（驾驶/办公/工厂）另备通用实拍 footage。
 - **素材自采管线（2026-07-16 seg01 验证，优先级最高）**：凡是有公开官网/产品页的案例（Lovable/Jasper/Manus/Tesla…），用 Remotion 自带无头 Chrome 直接抓 1080p 真实页面，AI 自己动手不等供料：
- ```bash
- node_modules/.remotion/chrome-headless-shell/*/chrome-headless-shell*/chrome-headless-shell \
- --headless --disable-gpu --screenshot=public/assets/<名字>.png \
- --window-size=1920,1080 --hide-scrollbars --virtual-time-budget=10000 "https://目标页"
- ```
- 抓完必须 Read 检查成图（有的站渲染失败/弹 cookie 墙）；需要登录态或滚动交互的页面才转由用户录屏。
+  ```bash
+  node_modules/.remotion/chrome-headless-shell/*/chrome-headless-shell*/chrome-headless-shell \
+    --headless --disable-gpu --screenshot=public/assets/<名字>.png \
+    --window-size=1920,1080 --hide-scrollbars --virtual-time-budget=10000 "https://目标页"
+  ```
+  抓完必须 Read 检查成图（有的站渲染失败/弹 cookie 墙）；需要登录态或滚动交互的页面才转由用户录屏。
 - **附带 why（基准片手法破案）**：接管段的氛围底色取自被讲产品的品牌视觉（他开场的粉紫渐变=Lovable 品牌色）——抓到真页后，从页面取 2-3 个主色做接管段渐变底，氛围自然统一。
 - 素材落盘：视频 mp4 放 `public/broll/`，截图放 `public/assets/`；仍缺的写进方案表交用户供料。
 - **缺料兜底：UI 模拟卡**规格——白色圆角卡 + 输入框 + spinner 动画 + 生成文本逐行打出（interpolate 驱动逐行 opacity），参照基准片 Jasper 段「Generating Campaign Brief」卡。**模拟卡不上「模拟示意」标签（用户裁定 2026-07-24）**：合规靠内容——禁假 logo、禁自编真实数据、正文只排方案给定文本；「这是模拟」声明写在方案与代码注释里，不上屏打标签（0724-01 终审判丑删除）。
@@ -145,7 +145,7 @@ design-system 铁律 4（真素材为主体，组件只做包装）的素材层�
 ### 12. [铁律级] 素材段嵌入写法与渲后验收闸（2026-07-21 0721-01 六段坏卡定案，错题 #34）
 
 - **嵌入写法**：OffthreadVideo 卡内裁切一律用「video 100% 铺卡 + transform scale 过冲」（0721-01 七个素材段中唯一渲染正确的 S14 写法）；**禁用「超大盒 style width + objectFit/translate」**——渲染端 width 不生效，内容按卡宽渲染再被位移截断，成片黑条/竖条/空卡（S02/S06/S07/S10/S13/S16 六段中招，S16 空玻璃当时还被误诊为「占位素材偏浅」）。
-- **渲后验收闸（每个素材段渲后必跑，AI 自审不得跳过）**：抽卡内帧三查——① 卡内四边铺满、死区 ≤5%；② 原片字幕/窗口 chrome 零残留；③ 稳态不透明度 =1。startFrom 落点加抽 +0.3/+0.6s 防源内硬切。**抽帧点必须落在素材在场窗口内**（0721-01 教训：S13 素材 6.5s 退场后接自绘结果卡，抽帧抽在结果卡上→85% 纯黑的素材窗漏检；交付时自称「全部渲帧审过」但抽帧点全避开卡内部）。**已脚本化**：`scripts/qc-master.sh <mp4> [时长] [硬切白名单] [素材段时间表]` 自动抽帧+冻帧/编码断言（素材段冻帧=WARN、人物段冻帧=FAIL、B 帧/非 faststart=FAIL），图像三查仍看抽出的帧。
+- **渲后验收闸（每个素材段渲后必跑，AI 自审不得跳过）**：抽卡内帧三查——① 卡内四边铺满、死区 ≤5%；② 原片字幕/窗口 chrome 零残留；③ 稳态不透明度 =1。startFrom 落点加抽 +0.3/+0.6s 防源内硬切。**抽帧点必须落在素材在场窗口内**（0721-01 教训：S13 素材 6.5s 退场后接自绘结果卡，抽帧抽在结果卡上→85% 纯黑的素材窗漏检；交付时自称「全部渲帧审过」但抽帧点全避开卡内部）。**已脚本化**：`node scripts/qc-master.mjs <mp4> [时长] [硬切白名单] [素材段时间表]` 自动抽帧+冻帧/编码断言（素材段冻帧=WARN、人物段冻帧=FAIL、B 帧/非 faststart=FAIL），图像三查仍看抽出的帧。
 
 - takeover A 级素材接管机制（z 序、接管频次（2026-07-20 起为可选、非硬指标）、升格靠字号提级+清场+红绿镜像框而非压暗；接管一律不带 PiP）→ remotion-design-system references/layout.md
 - 截图卡包装组件（ShotCard/QuoteDoc/WindowCard/PhoneMockup）的样式规格 → remotion-design-system SKILL.md 组件表

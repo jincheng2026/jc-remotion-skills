@@ -117,20 +117,20 @@ Convert the transcript into semantic beats. For each beat, fill:
 
 ```ts
 type MgBeat = {
- claim: string;
- grammar:
- | "diagnosis-evidence"
- | "pipeline-successor"
- | "evidence-verdict"
- | "multi-shot"
- | "quote-punch"
- | "system-credentials";
- startFrame: number; // all *Frame fields at composition fps (先秒后帧, motion.md §0); never a 60fps count
- endFrame: number;
- cueFrame: number;
- persistentLayers: string[];
- transientLayers: string[];
- evidenceRef?: string;
+  claim: string;
+  grammar:
+    | "diagnosis-evidence"
+    | "pipeline-successor"
+    | "evidence-verdict"
+    | "multi-shot"
+    | "quote-punch"
+    | "system-credentials";
+  startFrame: number; // all *Frame fields at composition fps (先秒后帧, motion.md §0); never a 60fps count
+  endFrame: number;
+  cueFrame: number;
+  persistentLayers: string[];
+  transientLayers: string[];
+  evidenceRef?: string;
 };
 ```
 

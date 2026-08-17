@@ -27,8 +27,8 @@
 ### 2. [sev4] 出片必过母带链：压缩 + 定量增益 + 限幅（v4 实测定稿）
 
 - **实测可用命令（v4 出片验证，直接复用）**，分两步：
- 1. 测量：`ffmpeg -i in.mp4 -af "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,loudnorm=I=-16:print_format=json" -f null -` → 记下 `input_i`。
- 2. 出片：`ffmpeg -i in.mp4 -af "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,volume=<(-16 - input_i)>dB,alimiter=limit=0.75:attack=4:release=60:level=false" -c:v copy -c:a aac -b:a 256k out-master.mp4`（v4 实测 gain=7.2dB → 产物 -16.1 LUFS / -1.1 dBTP）。
+  1. 测量：`ffmpeg -i in.mp4 -af "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,loudnorm=I=-16:print_format=json" -f null -` → 记下 `input_i`。
+  2. 出片：`ffmpeg -i in.mp4 -af "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,volume=<(-16 - input_i)>dB,alimiter=limit=0.75:attack=4:release=60:level=false" -c:v copy -c:a aac -b:a 256k out-master.mp4`（v4 实测 gain=7.2dB → 产物 -16.1 LUFS / -1.1 dBTP）。
 - **坑（v4 实测）**：① loudnorm 两遍式线性模式在 TP 余量不足时会静默回退 dynamic，真峰不可控（目标 -1.5 实出 -0.5），所以第二遍不用 loudnorm，用 volume+alimiter 手动等效；② acompressor 的 `makeup=6` 会把真峰推到 +12dB，母带链里的压缩器**不带 makeup**（增益统一交给 volume 步骤）。
 - v3 教训：无母带链导致综合响度 -22 LUFS（比基准片低 2.8LU）、真峰 +0.1dBTP 裸触 0dBFS；基准片 -19.2 LUFS / TP 稳贴 -1.0dB。
 - 验收：ebur128 测母带产物，TP 在 -2~-1dB、integrated 在 -17~-15.5 LUFS。
@@ -70,12 +70,12 @@
 - **2026-07-20 试听复审（0715-02 终审轮，九音色试听板用户裁定）**：**trans、ding 弃用**（移 spare/；E 章节转场位暂按「就近归族」用 whoosh 轻档顶位 vol≤0.5、收尾拍留白，正式补源走本规则采样管线+用户试听）；**rise.wav 实测坏文件**（max_volume -91dB 实质无声，按 remotion-sfx §3 连滚配方用剪映 J41 重制后须复过试听）；shutter 文件正常（-3.5dB/0.49s），试听板该条无声属拼接生成问题——但用户对「咔嚓」类听感敏感（sfx §4.4 stamp 慎用同源），非「拍照定格」语义不挂。
 - **2026-07-21 认可池扩库（用户剪映收藏，42 段试听板裁定 19 件可用）**：入库 `public/sfx/jy-fav/`（fav 编号+缓存哈希+档位分组登记在目录内 SOURCES.md，全部 normalize -3dBFS/48k 单声道）；rise.wav 用 fav29 tick 按 remotion-sfx §3 配方重制。**音量裁定：「音效基本音量都要 -15dB 左右」→ BASE_VOL 基准 ≈0.25**（真源 sfx §4.4）。库原则用户校准：基准片常用音色也就十几个、音效不能喧宾夺主——认可池可备多，同片在役音色克制。**2026-07-21 转正落库**：pop←fav20（B 换源）、pop2←fav14（G 换源）、新角色 tick2←fav33 / bright←fav02（高亮划线位）/ lowthud←fav13（物理撞入位），旧件存 spare/prev-*，**在役十音色**；听感终校仍在段终审。
 - **采样管线（seg02 实战验证，全命令可复现）**：
- 1. 提取参考片音轨 `ffmpeg -vn -ac 1 -ar 48000`；
- 2. 扫音效命中点：`highpass=f=12000,silencedetect=noise=-25dB:d=0.08`（12kHz 阈值排除人声齿音）；
- 3. 每个命中点测人声频段安静度：`bandpass=f=800:w=2600,volumedetect` 取 max_volume，**按安静度排序挑人声间隙里的干净 hit**（片尾 CTA 段、转场空拍是金矿：0715 参考片 356.03s 人声 -47dB）；
- 4. 切片 0.1-0.5s + `highpass=f=900` 去残留人声基频 + 首尾 afade，**showspectrumpic 出频谱图逐张读图验货**（人声=底部横向谐波纹；噪底放大=全幅横向涂抹，增益补偿 >20dB 的源基本是噪底，弃）；
- 5. 归一 -3dBFS 入库（规则 6）。
- 6. 特殊件合成法：数字滚动 rise = 采样 tick 裁 45ms `-stream_loop 29` 连滚 1.35s + 音量 ramp 0.3→1——基准片的「滚动声」本质是 tick 连击不是音调 riser。
+  1. 提取参考片音轨 `ffmpeg -vn -ac 1 -ar 48000`；
+  2. 扫音效命中点：`highpass=f=12000,silencedetect=noise=-25dB:d=0.08`（12kHz 阈值排除人声齿音）；
+  3. 每个命中点测人声频段安静度：`bandpass=f=800:w=2600,volumedetect` 取 max_volume，**按安静度排序挑人声间隙里的干净 hit**（片尾 CTA 段、转场空拍是金矿：0715 参考片 356.03s 人声 -47dB）；
+  4. 切片 0.1-0.5s + `highpass=f=900` 去残留人声基频 + 首尾 afade，**showspectrumpic 出频谱图逐张读图验货**（人声=底部横向谐波纹；噪底放大=全幅横向涂抹，增益补偿 >20dB 的源基本是噪底，弃）；
+  5. 归一 -3dBFS 入库（规则 6）。
+  6. 特殊件合成法：数字滚动 rise = 采样 tick 裁 45ms `-stream_loop 29` 连滚 1.35s + 音量 ramp 0.3→1——基准片的「滚动声」本质是 tick 连击不是音调 riser。
 - **定稿库九角色语义**（放 `public/sfx/`，编号见本规则定稿库 v2；挂载按 A-G 配声语法查表）：glass=证据卡/截图显影(A)、pop=chip 轻点(B)、pop2=名牌·徽章落位软 pop(G)、stamp=盖章重锤(D)、rise=数字滚动 tick 连滚(C)、~~trans=章节转场·接管进入(E)~~（2026-07-20 弃用，E 位暂 whoosh 轻档顶位 vol≤0.5）、whoosh=清场·退场软扫(F，比入场轻一档)、~~ding=收尾~~（弃用，收尾拍留白）、shutter=拍照定格。版权口径：短音效采样自评论对象影片或商用库，与素材引用同尺度。
 - **挂载**：`src/koubo/sfx-<片名>.ts` cue 表（`{at 全局秒, sfx, vol?}`）+ `src/koubo/SfxTrack.tsx` 按 cue 挂 `<Audio>`，主合成顶层挂一次。
 - **音量**：人声在素材音轨，SFX 不许压人声；**BASE_VOL 基准 2026-07-21 定为 ≈0.25（有效峰值 ≈-15dBFS，用户裁定「基本音量 -15dB 左右」）、重锤上限 0.55**（演进：0.8-1.0「太大」→ 0.3-0.55 → 0.25，真源见 remotion-sfx SKILL §4.4「全片音效审计闸」），逐条可用 `vol` 覆盖。
@@ -85,7 +85,7 @@
 
 ```bash
 # ① 母带链（规则 2）：两步——acompressor 测量 input_i → volume 定量增益 + alimiter 限幅（禁两遍式 loudnorm，linear 模式会静默回退 dynamic、真峰失控）
-ffmpeg -i in.mp4 -af "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,loudnorm=I=-16:print_format=json" -f null - # 记下 input_i
+ffmpeg -i in.mp4 -af "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,loudnorm=I=-16:print_format=json" -f null -   # 记下 input_i
 ffmpeg -i in.mp4 -af "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,volume=<(-16 - input_i)>dB,alimiter=limit=0.75:attack=4:release=60:level=false" -c:v copy -c:a aac -b:a 256k out.mp4
 
 # ② 响度验收（双边窗口，与规则 2 对齐）：TP 在 -2~-1dB、integrated 在 -17~-15.5 LUFS
