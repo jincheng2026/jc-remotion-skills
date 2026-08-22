@@ -20,7 +20,7 @@ node -v && ffmpeg -version | head -1
 [ -f package.json ] && grep -q '"remotion"' package.json && echo "OK: remotion 工程"
 # 3) 底座是否齐全（缺任一即不完整）
 ls src/design/tokens.ts src/design/motion.ts src/koubo/scenes/shared.tsx \
- scripts/render-service.cjs scripts/qc-master.sh 2>/dev/null
+ scripts/render-service.cjs scripts/qc-master.mjs 2>/dev/null
 ```
 
 ### 三种结果的处理
@@ -28,8 +28,8 @@ ls src/design/tokens.ts src/design/motion.ts src/koubo/scenes/shared.tsx \
 | 结果 | 动作 |
 |---|---|
 | **全绿** | 静默通过，**不要向用户汇报环境情况**，直接进入装配流程 |
-| **有工程、缺底座** | **自动补装，不必问**（setup.sh 检测到已是 Remotion 工程时只补 skill/脚本/底座，不覆盖你的代码）：<br>`bash <(curl -fsSL https://raw.githubusercontent.com/jincheng2026/jc-remotion-skills/master/setup.sh) .` |
-| **没有工程** | **问一句再装**（`npm install` 耗时 3-5 分钟、体积可观，属有分量操作，须用户确认目录）：<br>「需要先建一个 Remotion 工程（装依赖约 3-5 分钟），建在哪？默认 `./remotion-koubo-studio`」<br>得到答复后：`bash <(curl -fsSL https://raw.githubusercontent.com/jincheng2026/jc-remotion-skills/master/setup.sh) <目录>` |
+| **有工程、缺底座** | **自动补装，不必问**（setup 检测到已是 Remotion 工程时只补 skill/脚本/底座，不覆盖你的代码）：<br>macOS/Linux：`bash <(curl -fsSL https://raw.githubusercontent.com/jincheng2026/jc-remotion-skills/master/setup.sh) .`<br>Windows（PowerShell）：`irm https://raw.githubusercontent.com/jincheng2026/jc-remotion-skills/master/setup.ps1 \| iex`（已 clone 仓库时直接 `node <仓库>/setup.mjs .`） |
+| **没有工程** | **问一句再装**（`npm install` 耗时 3-5 分钟、体积可观，属有分量操作，须用户确认目录）：<br>「需要先建一个 Remotion 工程（装依赖约 3-5 分钟），建在哪？默认 `./remotion-koubo-studio`」<br>得到答复后：macOS/Linux 用上行 setup.sh 加 `<目录>` 参数；Windows 用 `node <仓库>/setup.mjs <目录>` |
 | **缺 node / ffmpeg** | **能自动装就自动装，不要把命令甩给用户**（多数环境用系统包管理器装这两个不需要管理员权限）：<br>① macOS 有 brew（`command -v brew`）→ 告知一句「缺 X，我用 brew 装一下，约几分钟」后直接 `brew install <只装缺的>`，装完重跑本节<br>② Windows 有 winget → `winget install OpenJS.NodeJS Gyan.FFmpeg`<br>③ Linux 先试 `sudo -n true`：免密则 `sudo apt install -y nodejs ffmpeg`；要密码才把命令给用户跑<br>④ 都不行（如 Mac 没有 Homebrew）→ 给一条官方安装 Homebrew 的命令让用户粘贴到终端（需输一次密码），装完让用户说一声，重跑本节 |
 
 ### 纪律
@@ -130,7 +130,7 @@ ls src/design/tokens.ts src/design/motion.ts src/koubo/scenes/shared.tsx \
 - **交互契约（2026-07-21 用户裁定，铁律级）**：用户只供三样——① 粗剪+SRT；② **被点名的素材**（B-roll 录屏/截图——AI 先按 broll 规则 2 列清单点名要，或用户主动供）；③ 自然语言裁定与终审反馈（构图方向、听感/手感报时间点）。**除此之外不许让用户丢任何文件**：装配方案、工坊文档、返工单、cue 表等过程文件全部是内部产物，AI 自建自读自续——返工/续工按 §0.5 第 1 步「同片再入」自动装载未清账项，禁止要求用户搬运、粘贴或复述任何过程文件。
 - SRT 时间戳 = 装配唯一基准：`enterAt 帧 = SRT 开始秒 × 合成 fps`。
 - 输入缺 SRT（只有口播文字）时只能出**方案级 beat 表**：时间列标「估算」，落码前必以真实 SRT 重校；无粗剪可抽帧时构图裁定标「待裁定」。
-- 合成 fps/分辨率**匹配素材**（ffprobe 先查，勿默认 60fps）。**若非 1080p@30**：规格表/动效帧数/`qc-master.sh` 元数据断言须连带改，完整连带清单见 design-system references/motion.md §0（现有整套校准值锁 30fps）。
+- 合成 fps/分辨率**匹配素材**（ffprobe 先查，勿默认 60fps）。**若非 1080p@30**：规格表/动效帧数/`qc-master.mjs` 元数据断言须连带改，完整连带清单见 design-system references/motion.md §0（现有整套校准值锁 30fps）。
 - 字幕生成与断句规范 → references/subtitle.md。
 
 ## 0.5 素材接入动作清单（新片开工第 0 步：从用户给的 mp4+SRT 到可开工）
@@ -152,7 +152,7 @@ ls src/design/tokens.ts src/design/motion.ts src/koubo/scenes/shared.tsx \
 
 1. **通读 SRT 划章节**：按语义转折切 15–20 段（开场 hook / 论点 / 案例 / 转场比喻 / 分型递进 / 总结 / 预测 / 片尾），每段选一个「主包装点」。
 2. **产出装配方案表**（assembly/<片名>/装配方案.md）：`时间段 | 口播要点 | 侧标 | 主 MG | **规则依据** | 素材缺口 | 承载模式`，给用户过目确认后才写代码。
- **「规则依据」栏是 §0.1 必读闸的验收凭证（2026-07-27 增设）**：每段填出该段主编排所依据的条目号（如 `motion §7 数字滚动` / `narrative §5 判词升格` / `selection 横评句`）。填不出条目号 = 那段是凭语感设计的，退回读真源重排——**这一栏不是文书工作，是「读没读过」的唯一可查证据**（0727-01 的方案表 27 段无一条规则引用，全片动效因此只剩一种淡入）。
+   **「规则依据」栏是 §0.1 必读闸的验收凭证（2026-07-27 增设）**：每段填出该段主编排所依据的条目号（如 `motion §7 数字滚动` / `narrative §5 判词升格` / `selection 横评句`）。填不出条目号 = 那段是凭语感设计的，退回读真源重排——**这一栏不是文书工作，是「读没读过」的唯一可查证据**（0727-01 的方案表 27 段无一条规则引用，全片动效因此只剩一种淡入）。
 
 **B-roll 承载模式必须先问（2026-07-24 用户定，横屏片强制）**：划段时标出需要 B-roll/画中画的段。对每个这样的段，**若用户没给素材，主动带上我的理解建议问用户：这段要「整屏 B-roll」（人物退场、素材铺满全屏）还是「画中画卡片」承载（人物在场、素材在右区小卡，如 0722-01）？** 承载模式一次定三件事——① **版式**：整屏切人物 vs 卡片+人物常驻（layout §2 铁律）；② **分辨率/工具**：画中画 720p 够（可用 Grok/gbro 拼贴）、整屏要真 1080p——grok CLI 实测只有 480p/720p 两档做不到，须走 xAI API（grok-imagine-video-1.5 支持 1080p）、真素材或 Sora/Veo/Kling/Seedance（详见 broll SKILL ④）；③ **素材方向**：我据此去 AI 生成或请用户/剪辑师找。**别自己默认承载模式**——0722-01 就因默认做整屏、又比例一刀切，返工两轮。
 
@@ -171,13 +171,13 @@ ls src/design/tokens.ts src/design/motion.ts src/koubo/scenes/shared.tsx \
 3. **做**：素材段走采集管线，HUD 段按测量值写码。
 4. **渲该段**：`--frames=a-b` 十几秒出片；渲前删旧产物防 `○` 缓存。
 5. **验收（三道闸，2026-07-16 起；2026-07-27 前置一道静态闸）**：
- ⓪**底座复用闸**（`node scripts/check-scenes.mjs src/koubo/scenes-<片名>`）——静态扫场景目录：`design/motion` 零引用、**零退场件**（useExit/Exit/ClearOut，motion §1 sev5）各为 FAIL；组件类别低于段数档位（短片 <10 段 3 类 / 长片 5 类）、退场覆盖率 <50%、自建 kit >150 行却零 motion 各报 WARN；末尾打印一张**自查清单**（数字滚动 / 判词砸落 / 章间净屏 / 动效词汇是否单一），这四项静态扫描查不到，必须自己看连续画面。
- （阈值经 2026-07-27 对抗式审查修订：初版的「Breathe 零引用报 WARN」已删除——与 motion §9「新片一律不挂 Breathe」直接冲突；「组件类别 <4 一刀切」已改分档——初版把 0724-01 这个当前质量标杆判成 WARN。改规则前用标杆片实跑验证判别力，是这次立下的规矩。）**这道闸查的是「有没有用上底座」，QC 探针和 qc-master 查的是「有没有坏」，两件事不能互相替代**：0727-01 全片 25 段自建 323 行 `_kit.tsx` 重造卡片、动效只有 quad 淡入位移 0，qc-master 照样零 FAIL 零 WARN 放行，用户直接判「动效越来越丑」（2026-07-27 立案）。它最便宜、最早，放在写完段代码、起渲之前跑。
- ①**QC 探针**（`node scripts/render-service.cjs qc <起帧> <止帧>`）——重叠/字幕净空/最小字号自动断言，报「哪两个元素第几帧重叠多少 px」，零违规才进下一道；咬合位（规则允许的主从压角重叠）用 `Place` 盒的 `qcAllow` 白名单豁免。**三个代号的落点**：`Place` 定位盒与 `qcAllow` prop 在 `src/koubo/scenes/shared.tsx`；QC 探针 `QcProbe`（逐帧读 `[data-qc]` 盒判重叠）在 `src/design/qc.tsx`（错题 #29 讲幽灵重叠假阳与 null 门控修法）。
- ②**独立质检 agent**（mg-judge + references/rubric.md 四维评分卡）——干活的不给自己打分；任一维 <7 打回。
- ③**用户动态终审**——送审带证据（**带音效段成片**+QC 报告+关键拍对比图；禁无音效中间版送审，真源 remotion-sfx §4.5，0715-02 教训：渲两遍空耗）。
- ⚠️ **送审前必须自己先看连续画面（2026-07-27 增设硬约束）**：至少段渲一次视频、自己完整看过，再送用户。~~「动效手感只有用户能验（AI 静帧盲区）」~~ **这句话被 0727-01 用成了免责声明**——那一版渲了 21 张静帧、每张都仔细看过、判定合格直接送审，而用户一眼看出的问题（数字不滚动、段间硬切、章间无净屏、全片一种入场动效）**全部只存在于时间维度，静帧一张都看不出来**。静帧盲区不是「所以交给用户去发现」，是「所以必须自己看动起来的版本」。真正只有用户能定的是**审美偏好**（这个节奏喜不喜欢），不是**规范符合性**（有没有按 motion.md 做）——后者是自查义务。
- 成片级另跑 `bash scripts/qc-master.sh <mp4> [期望时长]`（黑帧/硬切/解码/元数据/响度）。
+   ⓪**底座复用闸**（`node scripts/check-scenes.mjs src/koubo/scenes-<片名>`）——静态扫场景目录：`design/motion` 零引用、**零退场件**（useExit/Exit/ClearOut，motion §1 sev5）各为 FAIL；组件类别低于段数档位（短片 <10 段 3 类 / 长片 5 类）、退场覆盖率 <50%、自建 kit >150 行却零 motion 各报 WARN；末尾打印一张**自查清单**（数字滚动 / 判词砸落 / 章间净屏 / 动效词汇是否单一），这四项静态扫描查不到，必须自己看连续画面。
+   （阈值经 2026-07-27 对抗式审查修订：初版的「Breathe 零引用报 WARN」已删除——与 motion §9「新片一律不挂 Breathe」直接冲突；「组件类别 <4 一刀切」已改分档——初版把 0724-01 这个当前质量标杆判成 WARN。改规则前用标杆片实跑验证判别力，是这次立下的规矩。）**这道闸查的是「有没有用上底座」，QC 探针和 qc-master 查的是「有没有坏」，两件事不能互相替代**：0727-01 全片 25 段自建 323 行 `_kit.tsx` 重造卡片、动效只有 quad 淡入位移 0，qc-master 照样零 FAIL 零 WARN 放行，用户直接判「动效越来越丑」（2026-07-27 立案）。它最便宜、最早，放在写完段代码、起渲之前跑。
+   ①**QC 探针**（`node scripts/render-service.cjs qc <起帧> <止帧>`）——重叠/字幕净空/最小字号自动断言，报「哪两个元素第几帧重叠多少 px」，零违规才进下一道；咬合位（规则允许的主从压角重叠）用 `Place` 盒的 `qcAllow` 白名单豁免。**三个代号的落点**：`Place` 定位盒与 `qcAllow` prop 在 `src/koubo/scenes/shared.tsx`；QC 探针 `QcProbe`（逐帧读 `[data-qc]` 盒判重叠）在 `src/design/qc.tsx`（错题 #29 讲幽灵重叠假阳与 null 门控修法）。
+   ②**独立质检 agent**（mg-judge + references/rubric.md 四维评分卡）——干活的不给自己打分；任一维 <7 打回。
+   ③**用户动态终审**——送审带证据（**带音效段成片**+QC 报告+关键拍对比图；禁无音效中间版送审，真源 remotion-sfx §4.5，0715-02 教训：渲两遍空耗）。
+   ⚠️ **送审前必须自己先看连续画面（2026-07-27 增设硬约束）**：至少段渲一次视频、自己完整看过，再送用户。~~「动效手感只有用户能验（AI 静帧盲区）」~~ **这句话被 0727-01 用成了免责声明**——那一版渲了 21 张静帧、每张都仔细看过、判定合格直接送审，而用户一眼看出的问题（数字不滚动、段间硬切、章间无净屏、全片一种入场动效）**全部只存在于时间维度，静帧一张都看不出来**。静帧盲区不是「所以交给用户去发现」，是「所以必须自己看动起来的版本」。真正只有用户能定的是**审美偏好**（这个节奏喜不喜欢），不是**规范符合性**（有没有按 motion.md 做）——后者是自查义务。
+ 成片级另跑 `node scripts/qc-master.mjs <mp4> [期望时长]`（黑帧/硬切/解码/元数据/响度）。
 6. **沉淀**：过审后把该段的设计逻辑（why，不是坐标）写进对应板块文件，让规则可迁移到其他视频。**沉淀唯一载体 = skill/板块文件**（用户 2026-07-16 裁定）：项目知识、教训、裁定、进度全部进 skill 或工坊文档（segments.md 等），禁止以 AI 长期记忆代替沉淀——记忆跨不了 agent、用户看不见、换会话就漂移；memory 只允许留指向 skill 的薄索引。
 
 ### 2.5.1 生产模式五阶段流程（批量并行 + 集中集成，2026-07-18 seg06-19 实测定型）
@@ -194,7 +194,7 @@ ls src/design/tokens.ts src/design/motion.ts src/koubo/scenes/shared.tsx \
 ① **操作批量化**：独立工具调用一轮并发发出，禁一步一轮小碎步——每轮都是一次完整思考成本；
 ② **集成整包下沉**：集中集成（tsc+全片 QC+段渲+抽帧自核）可整包交一个集成员子代理串行跑完回汇总，主会话只审结果不亲自逐步跑；
 ③ **渲染禁空等**：起渲一律后台，渲染窗口内并行推进下一阶段（音效挂载/审核页/章法 pass）——实测全片渲 10min 主会话空转是纯浪费；
-④ **预览硬编码**：预览与审核版渲染一律 `RS_HW=1`（VideoToolbox 硬件编码约 3x）；libx264 crf15 只用于交付 master。
+④ **预览硬编码**：预览与审核版渲染一律 `RS_HW=1`（macOS=VideoToolbox 约 3x；Windows/Linux 由脚本自动探测 NVENC，不可用回退软编，同一开关三平台安全）；libx264 crf15 只用于交付 master。
 ⑤ **纯音效改动禁整片重渲（2026-07-21 用户裁定）**：走 `COMP_ID=<片> node scripts/render-service.cjs audio <已渲视频> --out <输出>` 音频增量（实测 4.6min vs 整片 ~35min）；音量类参数先渲 3s 试听段定档；铺底源一律 1080p、交付无 B 帧（错题 #33）。
 ⑥ **主会话轮次预算 ≤50 轮/片（2026-07-21 定，基线 347）**：五阶段各一个执行包子代理（方案/实现批/集成/音效/母带），主会话只发包、收包、批量审、对用户汇报，禁逐段汇报；超标＝先查哪个阶段没下沉，不是「下次快点」。
 ⑦ **全片渲预算 ≤2 次/轮（预览 1+master 1，基线 6 次）**：其余验证一律段渲快扫/试听段/音频增量；起第 3 次前必须写得出「哪条画面级改动覆盖全片」；单段修复走 segment-splice 段渲拼回（已建：`COMP_ID=<片> node scripts/render-service.cjs splice <起帧> <止帧> <已渲全片.mp4> --out <输出.mp4>`，止帧自动吸附关键帧、音轨整条同源 copy、内建帧数/时长/无B帧/音轨md5断言，0721-01 实测 22s vs 全片 ~10min）；无画面改动时 master＝预览渲 remux；元数据 scaffold 一次算准。
@@ -220,14 +220,14 @@ ls src/design/tokens.ts src/design/motion.ts src/koubo/scenes/shared.tsx \
 ## 4. 工程结构
 
 ```
-public/footage/<片名>.mp4 # 素材拷入（OffthreadVideo 铺底，保留音轨）
-assembly/<片名>/input/*.srt # 原始 SRT 存档（装配唯一基准，必须入库）
-src/koubo/subtitles-<片名>.ts # CUES: {start,end,zh,en}[]（srt-to-cues.mjs 草稿 → subtitle.md 规则 2/3 精修）
+public/footage/<片名>.mp4          # 素材拷入（OffthreadVideo 铺底，保留音轨）
+assembly/<片名>/input/*.srt        # 原始 SRT 存档（装配唯一基准，必须入库）
+src/koubo/subtitles-<片名>.ts      # CUES: {start,end,zh,en}[]（srt-to-cues.mjs 草稿 → subtitle.md 规则 2/3 精修）
 src/koubo/scenes-<片名>/SceneNN.tsx # 段文件（按片独立目录；共享底座从 scenes/shared.tsx 引）
-src/koubo/SubtitleTrack.tsx # 帧→cue→BilingualSub
-src/koubo/<片名主组件>.tsx # 每章一个 <Sequence from={F(start)}>
-assembly/<片名>/装配方案.md # 方案（先确认）
-assembly/<片名>/任务书-codex.md # 派工任务书（含逐元素时间表）
+src/koubo/SubtitleTrack.tsx        # 帧→cue→BilingualSub
+src/koubo/<片名主组件>.tsx          # 每章一个 <Sequence from={F(start)}>
+assembly/<片名>/装配方案.md         # 方案（先确认）
+assembly/<片名>/任务书-codex.md    # 派工任务书（含逐元素时间表）
 ```
 
 - Sequence 内 `useCurrentFrame` 是相对帧：**元素 enterAt = (元素秒 − 章节起始秒) × fps**。
@@ -241,16 +241,16 @@ SFX 合成/挂载/音量/母带链（压缩+定量增益+限幅）/定量验收�
 
 - 质量参数已固化 `remotion.config.ts`：`setJpegQuality(100)` + `setCrf(15)`，勿回退默认（jpeg80+crf18 会让 MG 文字边缘出压缩晕影，用户直接感知为「画质差」）。
 - 参数调整先渲 5 秒测试段，同帧裁 MG 文字区放大对比，确认后再渲全片。
-- 全片渲染（>几分钟）必须 `nohup … & disown` 脱离会话跑，日志重定向到文件；完成判据=日志出现 `+ 输出文件` 行，不认进程存在性（pgrep 会自匹配误判）。
+- 全片渲染（>几分钟）必须 `nohup … & disown` 脱离会话跑（Windows 用 `Start-Process node -ArgumentList … -RedirectStandardOutput <日志>` 等价脱离），日志重定向到文件；完成判据=日志出现 `+ 输出文件` 行，不认进程存在性（pgrep 会自匹配误判；Windows 查场用 `tasklist /fi "imagename eq node.exe"`，同样只作参考）。
 - 渲染产物过母带链（压缩 + 定量增益 + 限幅，命令在 references/audio.md 规则 2）后才是交付物。
 - **成片唯一出口（2026-07-24 立）**：master 过 qc-master 验收后移入顶层 `成片库/`（命名 `MMDD-NN-成片.mp4`，非最终版名字带 `-vN`/`-待终审`），旧定稿移 `renders/_history/`；成片不留在 previews/ 或 renders/ 根下散置（用户找不到片的教训）。
 - 交付前 `ffprobe` 验三项：时长与合成一致、音轨存在、码率合理；残片绝不给用户看。
 - 交付带证据：修改点渲帧拼对比图（新旧版同帧并排），用户按时间点报问题时能对上号。
 - **证据硬门禁**：任何「完成」宣称必须附 QC 报告 + 渲帧证据，口头宣称无效（Claude Code 官方 best practices：「没有可跑的 check，你就是验证环」）。
-- 高频出帧/段渲用常驻渲染服务 `node scripts/render-service.cjs stills|segment|qc`（bundle 一次浏览器复用，比 CLI 逐条快数倍）；预览/审核版渲染加 `RS_HW=1`（VideoToolbox 硬件编码约 3x、10M 码率，2026-07-21 实测），**交付 master 不加**（保 libx264 crf15 画质）；渲染只按用户/方案确认的范围起（基准片雷区「自动跑 4K render」）。
+- 高频出帧/段渲用常驻渲染服务 `node scripts/render-service.cjs stills|segment|qc`（bundle 一次浏览器复用，比 CLI 逐条快数倍）；预览/审核版渲染加 `RS_HW=1`（macOS=VideoToolbox 约 3x、10M 码率，2026-07-21 实测；非 macOS 自动探测回退），**交付 master 不加**（保 libx264 crf15 画质）；渲染只按用户/方案确认的范围起（基准片雷区「自动跑 4K render」）。
 - **换片必改脚本里的硬编码（冷启动易漏，两处）**：
- - `scripts/render-service.cjs` 的合成 id 默认写死当前片（`'Koubo-0715-01'`），**新片段渲用环境变量覆盖：`COMP_ID=Koubo-<片名> node scripts/render-service.cjs …`**（入口同理 `RS_ENTRY`；composition 须已在 `src/Root.tsx` 注册），否则 `selectComposition` 渲错片。多片并存期换片时建议直接更新默认值防漏。
- - `scripts/qc-master.sh` 成片验收把元数据断言写死 `1920,1080,30/1`（L26-29）。**新片粗剪若非 1080p@30，先改这条断言**，否则必报「元数据异常 FAIL」——与 §0『合成 fps/分辨率匹配素材、勿默认 60fps』一致，断言要跟着素材走。换合成 fps 的完整连带清单见 design-system references/motion.md §0。
+  - `scripts/render-service.cjs` 的合成 id 默认写死当前片（`'Koubo-0715-01'`），**新片段渲用环境变量覆盖：`COMP_ID=Koubo-<片名> node scripts/render-service.cjs …`**（入口同理 `RS_ENTRY`；composition 须已在 `src/Root.tsx` 注册），否则 `selectComposition` 渲错片。多片并存期换片时建议直接更新默认值防漏。
+ - `scripts/qc-master.mjs` 成片验收把元数据断言写死 `1920,1080,30/1`（搜 `1920,1080,30/1`）。**新片粗剪若非 1080p@30，先改这条断言**，否则必报「元数据异常 FAIL」——与 §0『合成 fps/分辨率匹配素材、勿默认 60fps』一致，断言要跟着素材走。换合成 fps 的完整连带清单见 design-system references/motion.md §0。
 - **可选：alpha 透明母带交付线**（默认走上面的 baked 链，不是它）。当交付物需要**透明叠加层**而非烤在铺底上的成片时，改走 alpha 模式：合成背景透明 → `bash scripts/make-small-alpha-master.sh <ProRes4444源> <HEVC-Alpha输出>`（`PresetHEVC3840x2160WithAlpha` 出 4K 透明 HEVC + `verify-alpha.swift` 验 alpha 通道）。触发条件与 checker 预览细则见 `remotion-reference-fidelity` SKILL（alpha-delivery mode）。
 
 ## 7. 与参考片的差距归因（v2→v3 复盘方法论）

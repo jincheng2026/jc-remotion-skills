@@ -6,7 +6,7 @@
 
 [快速开始](#快速开始) · [安装](#安装) · [能力一览](#能力一览) · [它怎样工作](#它怎样工作) · [更新日志](https://github.com/jincheng2026/jc-remotion-skills/releases)
 
-本次更新（v1.1.0）：环境零配置：缺 node/ffmpeg 时自动检测并用系统包管理器安装（无需管理员权限），仅无包管理器时需手动一步；快速开始新增一句话装机提示词。
+本次更新（v1.2.0）：① 修复发布版代码损坏——此前上传时全部脚本与组件的空括号 `()` 被意外剥除，下载即不可运行，已从工作版整体修复并加 CI 防回归；② 全面支持 Windows：管线脚本全部改为 Node 实现（无需 WSL），新增 `setup.ps1` 一键安装，硬件编码与字幕字体按平台自动适配；③ 新增 GitHub Actions 冒烟（macOS + Windows 双平台真渲验证）。
 
 ## 它解决什么问题
 
@@ -78,11 +78,26 @@ claude plugin install remotion-koubo@jincheng-skills
 
 ### 手动安装 / 单独体检
 
+macOS / Linux：
+
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/jincheng2026/jc-remotion-skills/master/setup.sh)   # 从零建工程
 bash <(curl -fsSL https://raw.githubusercontent.com/jincheng2026/jc-remotion-skills/master/setup.sh) /path/to/existing-project   # 已有工程，只补缺失文件
-bash doctor.sh  /path/to/your-remotion-project            # 逐项体检
+node doctor.mjs /path/to/your-remotion-project            # 逐项体检
 ```
+
+Windows（PowerShell）：
+
+```powershell
+irm https://raw.githubusercontent.com/jincheng2026/jc-remotion-skills/master/setup.ps1 | iex   # 从零建工程（缺 git/node 会先自动装，装完重开终端再跑一次）
+node doctor.mjs C:\path\to\your-remotion-project          # 逐项体检
+```
+
+### Windows 说明
+
+- 管线脚本全部是 Node 实现（`node xxx.mjs`），PowerShell、CMD、Git Bash 里都能原样跑，不需要 WSL。
+- 硬件编码：macOS 用 VideoToolbox；Windows 只有 NVIDIA 显卡加带 NVENC 的 FFmpeg 才可能启用（`RS_HW=1` 时自动探测，不可用就回退软件编码，只是预览渲染慢一些，成片质量不受影响）。
+- 底部字幕字体：macOS 用系统的 PingFang SC 细体；Windows 自动回退到打包的 Noto Sans SC 400，观感相近但非同款。
 
 ## 能力一览
 
@@ -117,12 +132,14 @@ Codex 和 Claude Code 读的是同一份规则（纯 markdown），执行标准�
 skills/        六个 Skill（规则本体，纯 markdown）
 scripts/       管线脚本：渲染服务（含音频增量、段渲拼回）、质检断言、音效 cue 生成、工程骨架、字幕校验
 substrate/     工程底座：src/design 组件库 + QC 探针 + 共享 Scene 底座
-template/      最小可跑的 Remotion 工程模板（setup.sh 建站用，依赖已锁版）
+template/      最小可跑的 Remotion 工程模板（setup 建站用，依赖已锁版）
 agents/        独立质检员定义
 codex-bridge/  Codex 路由与执行说明（安装时自动写入你的项目根）
-setup.sh       一条命令从零装好一切
-install.sh     装到已有 Remotion 项目
-doctor.sh      环境体检
+setup.mjs      一条命令从零装好一切（跨平台真源）
+setup.sh       macOS/Linux 引导（装 node + 克隆后转交 setup.mjs）
+setup.ps1      Windows 引导（装 git/node 后转交 setup.mjs）
+install.mjs    装到已有 Remotion 项目（install.sh 为兼容入口）
+doctor.mjs     环境体检（doctor.sh 为兼容入口）
 ```
 
 ## 明确不包含的

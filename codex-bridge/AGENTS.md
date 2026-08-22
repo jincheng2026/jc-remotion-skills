@@ -5,7 +5,7 @@
 ## 剪辑横屏口播视频（装配主流程）
 
 1. 先读 `{{PROJECT_ROOT}}/.claude/skills/remotion-assembly/SKILL.md`，按其「新片端到端流程」执行；按其板块路由表读同目录 `references/` 各文件与其余 skill（remotion-design-system / remotion-broll / remotion-sfx / remotion-gotchas-index）。
-2. 硬闸不许跳：素材接入第 0 步环境自检、装配方案表给用户过目后才写码、段成片三道闸（QC 探针 → 独立质检 → 用户终审）、渲后 `bash scripts/qc-master.sh` 自动断言。
+2. 硬闸不许跳：素材接入第 0 步环境自检、装配方案表给用户过目后才写码、段成片三道闸（QC 探针 → 独立质检 → 用户终审）、渲后 `node scripts/qc-master.mjs` 自动断言。
 3. 交互契约照守（assembly SKILL §0）：用户只供粗剪+SRT、被点名的素材、自然语言反馈；过程文件自建自读，返工按 §0.5「同片再入」自动装载。
 
 ## Codex 执行口径（skill 里 Claude Code 专有概念的对应翻译）

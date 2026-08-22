@@ -50,7 +50,7 @@ description: 口播 MG 设计系统硬约束：token 语义、组件规格、铁
 **唯一真源 = `src/design/tokens.ts`，所有组件只允许 import 那里的值。本节只写语义与使用规则，不抄数值——此前快照与代码漂移过一次（2026-07-16 发现 kicker/h1 等多处对不上），以代码为准。**
 
 - **四色语义**（唯一允许的强调色）：blue=定义/方法/中性推进；green=正面/低门槛/已生效；yellow=机会/警示/争议/转折；red=负面/陷阱/危机。基础色另有 white/grey/greyDim/cardBg/cardStroke。
-- **字体**（分两层，别混）：**MG 包装层**——`FONT.zh`=Noto Sans SC（包装层中文唯一字体，标题一律 `FONT.zhHeavy`）；`FONT.en`=Inter（kicker/正文/数字）；`FONT.enTitle`=Archivo Black（英文标题与大字结论，窄方超黑，weight 一律 400——Inter 撑不起大字气势，2026-07 字形对比结论）。**底部字幕层**——`FONT.subZh`=PingFang SC 400 / `FONT.subEn`=Inter 300（2026-07-26 五档实拍对照后用户裁定）：字幕是跟读层不是包装层，细体才有苹果字幕的质感，且与 MG 粗黑标题拉开层次、不抢注意力；旧版整条用 Noto 700 显得像贴纸。**PingFang SC 是 macOS 系统字体，不走 `@fontsource` 打包**——本机渲染没问题，换非 macOS 环境会回退到 `FONT.zh`，跨机器渲染前先确认。字幕英文行必须用比例西文字体，见错题 #42。
+- **字体**（分两层，别混）：**MG 包装层**——`FONT.zh`=Noto Sans SC（包装层中文唯一字体，标题一律 `FONT.zhHeavy`）；`FONT.en`=Inter（kicker/正文/数字）；`FONT.enTitle`=Archivo Black（英文标题与大字结论，窄方超黑，weight 一律 400——Inter 撑不起大字气势，2026-07 字形对比结论）。**底部字幕层**——`FONT.subZh`=PingFang SC 400 / `FONT.subEn`=Inter 300（2026-07-26 五档实拍对照后用户裁定）：字幕是跟读层不是包装层，细体才有苹果字幕的质感，且与 MG 粗黑标题拉开层次、不抢注意力；旧版整条用 Noto 700 显得像贴纸。**PingFang SC 是 macOS 系统字体，不走 `@fontsource` 打包**——本机渲染没问题，Windows/Linux 环境会回退到打包的 Noto Sans SC 400 细档（fonts.ts 已引入，观感相近但非同款），跨机器渲染前先渲一帧确认字幕观感。字幕英文行必须用比例西文字体，见错题 #42。
 - 大字结论一律纯语义色 + textShadow，禁止 backgroundClip:text 渐变字（错题 #06）；`GRADIENT` 仅用于色块/描边类用途。
 - **字号**只允许用 `SIZE` 阶梯（kicker / subSmall / chip / subZh / subEn / card / h2 / h1 / mega），禁止阶梯外字号；1080p 基准，4K 输出等比 ×2。
 - **间距**一律 `GRID`（8px）的倍数；圆角用 `RADIUS`；安全区用 `SAFE`（侧标锚点、堆栈左缘、字幕距底；常驻卡不越 x55%，人物禁入区/右区坐标见 layout.md；字幕禁区 y>82%，左区元素底边 ≤y840 是比 y82% 更严的左区硬线）。
@@ -130,7 +130,7 @@ useEnter/useExit、分拍入场、服役区间、Breathe、章间净屏、禁止
 
 - **症状**：渲染/截图里中文变宋体，英文正常；同一组件有时正常有时不正常（看运气）。
 - **原因**：三层，最后一层才是真凶。① `@remotion/google-fonts` 运行时从 gstatic 拉字体，国内网络拉不到，静默 fallback；② 中文 webfont 按 unicode-range 分包，加载与截图有竞态；③ **树摇**：`package.json` 的 `sideEffects: ["*.css"]` 使只被副作用导入的 `fonts.ts` 在生产打包时被整个剔除，字体 CSS 根本不在渲染 bundle 里（`document.fonts.size === 0`）——Studio 开发模式不树摇，所以「Studio 正常、渲染翻车」。
-- **修法**：① 字体走 `@fontsource` 本地包（`src/design/fonts.ts`）；② `package.json` 的 `sideEffects` 必须包含 `"src/design/fonts.ts"`；③ 任何含文字的合成挂 `<FontGuard/>`：load→check 循环验证，且必须同查 `document.fonts.size > 0`（**`fonts.check` 在零字体注册时会空洞返回 true**），超时直接 cancelRender 报错，绝不静默出宋体帧。
+- **修法**：① 字体走 `@fontsource` 本地包（`src/design/fonts.ts`）；② `package.json` 的 `sideEffects` 必须包含 `"src/design/fonts.ts"`；③ 任何含文字的合成挂 `<FontGuard/>`：load→check 循环验证，且必须同查 `document.fonts.size > 0`（**`fonts.check()` 在零字体注册时会空洞返回 true**），超时直接 cancelRender 报错，绝不静默出宋体帧。
 - **教训**：「Studio 正常、导出翻车」优先怀疑生产打包差异（树摇/压缩），不是玄学竞态；验收字体必须靠 FontGuard 硬门槛，人眼靠不住缩略图。
 
 ### #02 `remotion still` 输出「○」= 复用旧图
